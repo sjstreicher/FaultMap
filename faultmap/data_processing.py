@@ -8,12 +8,12 @@ import os
 import time
 from pathlib import Path
 
+import h5py
 import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
 import pandas as pd
 import sklearn.preprocessing  # type: ignore
-import tables as tb  # type: ignore
 from numba import jit  # type: ignore
 from numpy.typing import NDArray
 from scipy import signal  # type: ignore
@@ -968,14 +968,11 @@ def csv_to_h5(saveloc, raw_tsdata, scenario, case, overwrite=True):
     filename = Path(datapath, scenario + ".h5")
 
     if overwrite or (not os.path.exists(filename)):
-        hdf5writer = tb.open_file(str(filename), "w")
         data = np.genfromtxt(raw_tsdata, delimiter=",")
         # Strip time column and labels first row
         data = data[1:, 1:]
-        array = hdf5writer.create_array(hdf5writer.root, dataset, data)
-
-        array.flush()
-        hdf5writer.close()
+        with h5py.File(filename, "w") as hdf5writer:
+            hdf5writer.create_dataset(dataset, data=data)
 
     return datapath
 
